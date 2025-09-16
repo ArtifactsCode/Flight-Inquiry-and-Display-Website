@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>航班查询与展示 - 您的出行管家</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF',
+                        secondary: '#3B82F6',
+                        accent: '#F59E0B',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        light: '#F3F4F6',
+                        dark: '#1F2937'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .bg-gradient-blue {
+                background: linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%);
+            }
+            .transition-all-300 {
+                transition: all 0.3s ease;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+        }
+    </style>
+    <style>
+        /* 自定义动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        .flight-card {
+            transition: all 0.3s ease;
+        }
+        
+        .flight-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* 骨架屏动画 */
+        @keyframes pulse {
+            0% { background-color: rgba(229, 231, 235, 0.6); }
+            50% { background-color: rgba(229, 231, 235, 0.8); }
+            100% { background-color: rgba(229, 231, 235, 0.6); }
+        }
+        
+        .skeleton {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-plane text-primary text-3xl"></i>
+                <h1 class="text-2xl font-bold text-primary">FlightSearch</h1>
+            </div>
+            
+            <nav class="hidden md:flex items-center space-x-8">
+                <a href="#" class="text-primary font-medium hover:text-secondary transition-all-300">首页</a>
+                <a href="#" class="text-gray-600 font-medium hover:text-primary transition-all-300">航班查询</a>
+                <a href="#" class="text-gray-600 font-medium hover:text-primary transition-all-300">酒店预订</a>
+                <a href="#" class="text-gray-600 font-medium hover:text-primary transition-all-300">行程管理</a>
+                <a href="#" class="text-gray-600 font-medium hover:text-primary transition-all-300">帮助中心</a>
+            </nav>
+            
+            <div class="flex items-center space-x-4">
+                <button class="hidden md:block px-4 py-2 border border-primary text-primary rounded-md hover:bg-primary hover:text-white transition-all-300">登录</button>
+                <button class="hidden md:block px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">注册</button>
+                <button class="md:hidden text-gray-600 hover:text-primary">
+                    <i class="fa fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="flex-grow">
+        <!-- 英雄区域 -->
+        <section class="relative bg-cover bg-center py-16 md:py-24" style="background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/24ac7b3c7fab4fac9274fa39bbde7a08~tplv-a9rns2rl98-image.image?rcl=202509151447572938D4BAF43B1E262036&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760510998&x-signature=wLwG694czEBOMDnG12Fn7nOCkt8%3D');">
+            <div class="absolute inset-0 bg-primary bg-opacity-70"></div>
+            <div class="container mx-auto px-4 relative z-10">
+                <div class="max-w-3xl mx-auto text-center mb-10">
+                    <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 text-shadow">轻松规划您的旅程</h2>
+                    <p class="text-lg md:text-xl text-white opacity-90 mb-8">实时航班查询、价格比较和智能行程推荐，让您的出行更加便捷</p>
+                </div>
+                
+                <!-- 搜索表单 -->
+                <div class="bg-white rounded-xl shadow-lg p-6 max-w-5xl mx-auto animate-fadeIn" id="search-form-container">
+                    <!-- 行程类型选择 -->
+                    <div class="flex border-b mb-6">
+                        <button class="trip-type-btn flex-1 py-3 px-4 font-medium text-primary border-b-2 border-primary" data-type="one-way">单程</button>
+                        <button class="trip-type-btn flex-1 py-3 px-4 font-medium text-gray-500 hover:text-primary" data-type="round-trip">往返</button>
+                        <button class="trip-type-btn flex-1 py-3 px-4 font-medium text-gray-500 hover:text-primary" data-type="multi-city">多程</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <!-- 出发地 -->
+                        <div class="relative">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">出发地</label>
+                            <div class="relative">
+                                <i class="fa fa-map-marker absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="departure-city" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="城市或机场代码">
+                            </div>
+                            <div id="departure-cities" class="absolute z-10 w-full bg-white border border-gray-200 rounded-md shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
+                        </div>
+                        
+                        <!-- 目的地 -->
+                        <div class="relative">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">目的地</label>
+                            <div class="relative">
+                                <i class="fa fa-map-marker absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="destination-city" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="城市或机场代码">
+                            </div>
+                            <div id="destination-cities" class="absolute z-10 w-full bg-white border border-gray-200 rounded-md shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
+                        </div>
+                        
+                        <!-- 日期 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">出发日期</label>
+                                <div class="relative">
+                                    <i class="fa fa-calendar absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <input type="date" id="departure-date" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                            </div>
+                            
+                            <div id="return-date-container" class="hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">返回日期</label>
+                                <div class="relative">
+                                    <i class="fa fa-calendar absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <input type="date" id="return-date" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <!-- 乘客 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">乘客</label>
+                            <div class="relative">
+                                <i class="fa fa-users absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="passengers" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="1成人" readonly>
+                                <i class="fa fa-chevron-down absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"></i>
+                            </div>
+                            <div id="passengers-dropdown" class="absolute z-10 w-full bg-white border border-gray-200 rounded-md shadow-lg mt-1 p-4 hidden">
+                                <div class="mb-3">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm font-medium">成人 (12+)</span>
+                                        <div class="flex items-center">
+                                            <button class="passenger-decrease w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100" data-type="adults">-</button>
+                                            <span class="mx-3 text-sm font-medium" id="adults-count">1</span>
+                                            <button class="passenger-increase w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100" data-type="adults">+</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm font-medium">儿童 (2-11)</span>
+                                        <div class="flex items-center">
+                                            <button class="passenger-decrease w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100" data-type="children">-</button>
+                                            <span class="mx-3 text-sm font-medium" id="children-count">0</span>
+                                            <button class="passenger-increase w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100" data-type="children">+</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm font-medium">婴儿 (<2)</span>
+                                        <div class="flex items-center">
+                                            <button class="passenger-decrease w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100" data-type="infants">-</button>
+                                            <span class="mx-3 text-sm font-medium" id="infants-count">0</span>
+                                            <button class="passenger-increase w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100" data-type="infants">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="pt-3 border-t border-gray-200 flex justify-end">
+                                    <button id="apply-passengers" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">确定</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 舱位等级 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">舱位等级</label>
+                            <div class="relative">
+                                <i class="fa fa-plane-seat-business absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <select id="cabin-class" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent appearance-none">
+                                    <option value="economy">经济舱</option>
+                                    <option value="premium-economy">超级经济舱</option>
+                                    <option value="business">商务舱</option>
+                                    <option value="first">头等舱</option>
+                                </select>
+                                <i class="fa fa-chevron-down absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- 搜索按钮 -->
+                        <div class="flex items-end">
+                            <button id="search-flights" class="w-full py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300 text-lg font-medium">
+                                <i class="fa fa-search mr-2"></i>搜索航班
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 特色服务 -->
+        <section class="py-16 bg-white">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl md:text-3xl font-bold text-center mb-12">我们的特色服务</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-gray-50 rounded-xl p-6 text-center hover:shadow-card transition-all-300">
+                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa fa-clock-o text-primary text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-3">实时航班信息</h3>
+                        <p class="text-gray-600">获取最新的航班动态，包括起降时间、延误信息和 gate 变更</p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-6 text-center hover:shadow-card transition-all-300">
+                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa fa-money text-primary text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-3">价格比较</h3>
+                        <p class="text-gray-600">比较多家航空公司的价格，找到最适合您的航班选择</p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-6 text-center hover:shadow-card transition-all-300">
+                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa fa-lightbulb-o text-primary text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-3">智能行程推荐</h3>
+                        <p class="text-gray-600">基于您的偏好和历史数据，为您推荐最佳出行方案</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 热门航线 -->
+        <section class="py-16 bg-gray-50">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl md:text-3xl font-bold text-center mb-12">热门航线</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-lg font-semibold">北京 - 上海</span>
+                                <span class="text-accent font-bold">¥580起</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500 mb-2">
+                                <i class="fa fa-plane mr-2"></i>
+                                <span>每日 15+ 航班</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500">
+                                <i class="fa fa-clock-o mr-2"></i>
+                                <span>飞行时间约 2 小时</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 px-6 py-3 flex justify-between items-center">
+                            <span class="text-sm text-gray-500">多家航空公司可选</span>
+                            <button class="text-primary hover:text-secondary transition-all-300 text-sm font-medium">查看详情</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-lg font-semibold">上海 - 广州</span>
+                                <span class="text-accent font-bold">¥620起</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500 mb-2">
+                                <i class="fa fa-plane mr-2"></i>
+                                <span>每日 12+ 航班</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500">
+                                <i class="fa fa-clock-o mr-2"></i>
+                                <span>飞行时间约 2.5 小时</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 px-6 py-3 flex justify-between items-center">
+                            <span class="text-sm text-gray-500">多家航空公司可选</span>
+                            <button class="text-primary hover:text-secondary transition-all-300 text-sm font-medium">查看详情</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-lg font-semibold">北京 - 广州</span>
+                                <span class="text-accent font-bold">¥750起</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500 mb-2">
+                                <i class="fa fa-plane mr-2"></i>
+                                <span>每日 18+ 航班</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500">
+                                <i class="fa fa-clock-o mr-2"></i>
+                                <span>飞行时间约 3 小时</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 px-6 py-3 flex justify-between items-center">
+                            <span class="text-sm text-gray-500">多家航空公司可选</span>
+                            <button class="text-primary hover:text-secondary transition-all-300 text-sm font-medium">查看详情</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-lg font-semibold">深圳 - 北京</span>
+                                <span class="text-accent font-bold">¥820起</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500 mb-2">
+                                <i class="fa fa-plane mr-2"></i>
+                                <span>每日 10+ 航班</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500">
+                                <i class="fa fa-clock-o mr-2"></i>
+                                <span>飞行时间约 3.5 小时</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 px-6 py-3 flex justify-between items-center">
+                            <span class="text-sm text-gray-500">多家航空公司可选</span>
+                            <button class="text-primary hover:text-secondary transition-all-300 text-sm font-medium">查看详情</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 航班搜索结果 -->
+        <section id="flight-results" class="py-12 bg-white hidden">
+            <div class="container mx-auto px-4">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2">航班搜索结果</h2>
+                        <p class="text-gray-600" id="search-summary">显示从 <span id="summary-departure">北京</span> 到 <span id="summary-destination">上海</span> 的航班，<span id="summary-date">2025年7月22日</span></p>
+                    </div>
+                    <div class="mt-4 md:mt-0">
+                        <button id="modify-search" class="px-4 py-2 border border-primary text-primary rounded-md hover:bg-primary hover:text-white transition-all-300">
+                            <i class="fa fa-pencil mr-2"></i>修改搜索
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <!-- 筛选面板 -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-gray-50 rounded-xl p-6 sticky top-24">
+                            <h3 class="text-lg font-semibold mb-4">筛选条件</h3>
+                            
+                            <!-- 价格范围 -->
+                            <div class="mb-6">
+                                <h4 class="text-sm font-medium text-gray-700 mb-3">价格范围</h4>
+                                <div class="px-2">
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-sm text-gray-600">¥<span id="price-min">0</span></span>
+                                        <span class="text-sm text-gray-600">¥<span id="price-max">3000</span></span>
+                                    </div>
+                                    <input type="range" id="price-range" min="0" max="3000" value="3000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                            </div>
+                            
+                            <!-- 航空公司 -->
+                            <div class="mb-6">
+                                <h4 class="text-sm font-medium text-gray-700 mb-3">航空公司</h4>
+                                <div class="space-y-2" id="airline-filters">
+                                    <!-- 航空公司筛选选项将通过JS动态生成 -->
+                                </div>
+                            </div>
+                            
+                            <!-- 起降时间 -->
+                            <div class="mb-6">
+                                <h4 class="text-sm font-medium text-gray-700 mb-3">起降时间</h4>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="time-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="morning">
+                                        <span class="ml-2 text-sm text-gray-700">上午 (6:00-12:00)</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="time-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="afternoon">
+                                        <span class="ml-2 text-sm text-gray-700">下午 (12:00-18:00)</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="time-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="evening">
+                                        <span class="ml-2 text-sm text-gray-700">晚上 (18:00-24:00)</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="time-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="night">
+                                        <span class="ml-2 text-sm text-gray-700">深夜 (0:00-6:00)</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- 经停次数 -->
+                            <div class="mb-6">
+                                <h4 class="text-sm font-medium text-gray-700 mb-3">经停次数</h4>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="stop-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="0">
+                                        <span class="ml-2 text-sm text-gray-700">直飞</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="stop-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="1">
+                                        <span class="ml-2 text-sm text-gray-700">一次经停</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="stop-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="2">
+                                        <span class="ml-2 text-sm text-gray-700">两次及以上</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- 舱位等级 -->
+                            <div class="mb-6">
+                                <h4 class="text-sm font-medium text-gray-700 mb-3">舱位等级</h4>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="cabin-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="economy">
+                                        <span class="ml-2 text-sm text-gray-700">经济舱</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="cabin-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="premium-economy">
+                                        <span class="ml-2 text-sm text-gray-700">超级经济舱</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="cabin-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="business">
+                                        <span class="ml-2 text-sm text-gray-700">商务舱</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" class="cabin-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="first">
+                                        <span class="ml-2 text-sm text-gray-700">头等舱</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- 筛选按钮 -->
+                            <div class="flex space-x-3">
+                                <button id="apply-filters" class="flex-1 px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">应用筛选</button>
+                                <button id="reset-filters" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 transition-all-300">重置</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 航班列表 -->
+                    <div class="lg:col-span-3">
+                        <!-- 排序选项 -->
+                        <div class="bg-gray-50 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between">
+                            <div class="flex items-center space-x-4 mb-4 md:mb-0">
+                                <span class="text-sm font-medium text-gray-700">排序方式:</span>
+                                <div class="flex space-x-2">
+                                    <button class="sort-btn px-3 py-1 text-sm rounded-md bg-primary text-white" data-sort="price">价格</button>
+                                    <button class="sort-btn px-3 py-1 text-sm rounded-md text-gray-700 hover:bg-gray-200" data-sort="duration">时间</button>
+                                    <button class="sort-btn px-3 py-1 text-sm rounded-md text-gray-700 hover:bg-gray-200" data-sort="onTimeRate">准点率</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="text-sm text-gray-600 mr-2">共 <span id="flight-count">0</span> 个航班</span>
+                                <div class="flex items-center">
+                                    <span class="text-sm text-gray-600 mr-2">显示方式:</span>
+                                    <button class="view-btn p-1 rounded-md bg-primary text-white" data-view="list">
+                                        <i class="fa fa-list"></i>
+                                    </button>
+                                    <button class="view-btn p-1 rounded-md text-gray-600 hover:bg-gray-200 ml-1" data-view="grid">
+                                        <i class="fa fa-th-large"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 航班列表容器 -->
+                        <div id="flights-container" class="space-y-4">
+                            <!-- 航班卡片将通过JS动态生成 -->
+                        </div>
+                        
+                        <!-- 加载更多按钮 -->
+                        <div class="text-center mt-8">
+                            <button id="load-more" class="px-6 py-2 border border-primary text-primary rounded-md hover:bg-primary hover:text-white transition-all-300">
+                                加载更多航班
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 航班详情模态框 -->
+        <div id="flight-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                    <h3 class="text-xl font-bold">航班详情</h3>
+                    <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="p-6" id="flight-detail-content">
+                    <!-- 航班详情内容将通过JS动态生成 -->
+                </div>
+                
+                <div class="p-6 border-t border-gray-200 flex justify-end space-x-4 sticky bottom-0 bg-white z-10">
+                    <button id="close-detail" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 transition-all-300">关闭</button>
+                    <button id="book-flight" class="px-6 py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">立即预订</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 智能行程推荐 -->
+        <section class="py-16 bg-gray-50">
+            <div class="container mx-auto px-4">
+                <div class="text-center mb-12">
+                    <h2 class="text-2xl md:text-3xl font-bold mb-4">智能行程推荐</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto">基于您的搜索历史和偏好，结合天气、景点开放时间等因素，为您推荐最佳出行方案</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- 推荐行程卡片 1 -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="relative">
+                            <img src="https://p3-doubao-search-sign.byteimg.com/labis/a234078ac2e7c9442019c6730640a3ae~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=1tvWzCenMOShFPGQgc0S7NTxbCw%3D" alt="深圳机场" class="w-full h-48 object-cover">
+                            <div class="absolute top-4 right-4 bg-accent text-white text-xs font-bold px-2 py-1 rounded">热门推荐</div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-semibold">深圳三日游</h3>
+                                <span class="text-accent font-bold">¥1,280起</span>
+                            </div>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex items-center">
+                                    <i class="fa fa-plane text-primary mr-3"></i>
+                                    <div>
+                                        <div class="flex items-center">
+                                            <span class="font-medium">北京 → 深圳</span>
+                                            <span class="text-gray-500 text-sm ml-2">CA1311 08:30-12:00</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="font-medium">深圳 → 北京</span>
+                                            <span class="text-gray-500 text-sm ml-2">CA1312 13:00-16:30</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-hotel text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-medium">深圳湾万怡酒店</div>
+                                        <div class="text-gray-500 text-sm">3晚住宿，含早餐</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-sun-o text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-medium">天气情况</div>
+                                        <div class="text-gray-500 text-sm">晴朗，25-30°C</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="w-full py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">查看详情</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 推荐行程卡片 2 -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="relative">
+                            <img src="https://p11-doubao-search-sign.byteimg.com/tos-cn-i-qvj2lq49k0/6a3bb9ff483a41f19b34c589180a7422~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=By%2BXQhjPQVcxgkG4y8WMapXnmsA%3D" alt="深圳机场新航站楼" class="w-full h-48 object-cover">
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-semibold">上海迪士尼之旅</h3>
+                                <span class="text-accent font-bold">¥1,580起</span>
+                            </div>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex items-center">
+                                    <i class="fa fa-plane text-primary mr-3"></i>
+                                    <div>
+                                        <div class="flex items-center">
+                                            <span class="font-medium">北京 → 上海</span>
+                                            <span class="text-gray-500 text-sm ml-2">MU5101 07:30-10:00</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="font-medium">上海 → 北京</span>
+                                            <span class="text-gray-500 text-sm ml-2">MU5116 20:00-22:30</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-hotel text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-medium">上海玩具总动员酒店</div>
+                                        <div class="text-gray-500 text-sm">2晚住宿，含早餐</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-sun-o text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-medium">天气情况</div>
+                                        <div class="text-gray-500 text-sm">多云，22-28°C</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="w-full py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">查看详情</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 推荐行程卡片 3 -->
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300">
+                        <div class="relative">
+                            <img src="https://p26-doubao-search-sign.byteimg.com/labis/d2b25b745c932d6745f357351a085830~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=fylN0BWW8IKqJ7zVegzRFTP8ihw%3D" alt="北京首都国际机场" class="w-full h-48 object-cover">
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-semibold">北京文化之旅</h3>
+                                <span class="text-accent font-bold">¥980起</span>
+                            </div>
+                            <div class="space-y-3 mb-6">
+                                <div class="flex items-center">
+                                    <i class="fa fa-plane text-primary mr-3"></i>
+                                    <div>
+                                        <div class="flex items-center">
+                                            <span class="font-medium">上海 → 北京</span>
+                                            <span class="text-gray-500 text-sm ml-2">CA1502 14:00-16:30</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="font-medium">北京 → 上海</span>
+                                            <span class="text-gray-500 text-sm ml-2">CA1501 09:00-11:30</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-hotel text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-medium">北京王府井希尔顿欢朋酒店</div>
+                                        <div class="text-gray-500 text-sm">2晚住宿，含早餐</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-sun-o text-primary mr-3"></i>
+                                    <div>
+                                        <div class="font-medium">天气情况</div>
+                                        <div class="text-gray-500 text-sm">晴朗，20-26°C</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="w-full py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300">查看详情</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fa fa-plane text-white text-2xl"></i>
+                        <h3 class="text-xl font-bold">FlightSearch</h3>
+                    </div>
+                    <p class="text-gray-400 mb-4">您的出行管家，提供全方位的航班查询和行程规划服务</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-all-300">
+                            <i class="fa fa-weixin text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-all-300">
+                            <i class="fa fa-weibo text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-all-300">
+                            <i class="fa fa-qq text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">快速链接</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">首页</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">航班查询</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">酒店预订</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">行程管理</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">帮助中心</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">热门目的地</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">北京</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">上海</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">广州</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">深圳</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all-300">成都</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">联系我们</h4>
+                    <ul class="space-y-2">
+                        <li class="flex items-center">
+                            <i class="fa fa-phone text-gray-400 mr-2"></i>
+                            <span class="text-gray-400">400-123-4567</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-envelope text-gray-400 mr-2"></i>
+                            <span class="text-gray-400">service@flightsearch.com</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-map-marker text-gray-400 mr-2"></i>
+                            <span class="text-gray-400">北京市朝阳区建国路88号</span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-clock-o text-gray-400 mr-2"></i>
+                            <span class="text-gray-400">周一至周日 8:00-22:00</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-400 text-sm mb-4 md:mb-0">© 2025 FlightSearch. 保留所有权利</p>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white text-sm transition-all-300">隐私政策</a>
+                    <a href="#" class="text-gray-400 hover:text-white text-sm transition-all-300">服务条款</a>
+                    <a href="#" class="text-gray-400 hover:text-white text-sm transition-all-300">网站地图</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 模拟数据
+        const airports = [
+            { code: 'PEK', name: '北京首都国际机场', city: '北京' },
+            { code: 'PVG', name: '上海浦东国际机场', city: '上海' },
+            { code: 'CAN', name: '广州白云国际机场', city: '广州' },
+            { code: 'SZX', name: '深圳宝安国际机场', city: '深圳' },
+            { code: 'CTU', name: '成都双流国际机场', city: '成都' },
+            { code: 'HGH', name: '杭州萧山国际机场', city: '杭州' },
+            { code: 'SHA', name: '上海虹桥国际机场', city: '上海' },
+            { code: 'CKG', name: '重庆江北国际机场', city: '重庆' },
+            { code: 'CAN', name: '广州白云国际机场', city: '广州' },
+            { code: 'CSX', name: '长沙黄花国际机场', city: '长沙' },
+            { code: 'WUH', name: '武汉天河国际机场', city: '武汉' },
+            { code: 'XIY', name: '西安咸阳国际机场', city: '西安' },
+            { code: 'NKG', name: '南京禄口国际机场', city: '南京' },
+            { code: 'TAO', name: '青岛流亭国际机场', city: '青岛' },
+            { code: 'DLC', name: '大连周水子国际机场', city: '大连' }
+        ];
+
+        const airlines = [
+            { code: 'CA', name: '中国国际航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'MU', name: '中国东方航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'CZ', name: '中国南方航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'HU', name: '海南航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'ZH', name: '深圳航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'FM', name: '上海航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'MF', name: '厦门航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' },
+            { code: 'SC', name: '山东航空', logo: 'https://p11-doubao-search-sign.byteimg.com/labis/46faf64ea1bc038662d8854c911ee1d0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763102980&x-signature=59KdRIiJzQepBESKfZSZxvv2DC8%3D' }
+        ];
+
+        // 生成随机航班数据
+        function generateRandomFlights(count = 20) {
+            const flights = [];
+            const cabinClasses = ['economy', 'premium-economy', 'business', 'first'];
+            const cabinClassNames = {
+                'economy': '经济舱',
+                'premium-economy': '超级经济舱',
+                'business': '商务舱',
+                'first': '头等舱'
+            };
+            
+            for (let i = 0; i < count; i++) {
+                const departureAirport = airports[Math.floor(Math.random() * airports.length)];
+                let destinationAirport;
+                do {
+                    destinationAirport = airports[Math.floor(Math.random() * airports.length)];
+                } while (destinationAirport.code === departureAirport.code);
+                
+                const airline = airlines[Math.floor(Math.random() * airlines.length)];
+                const cabinClass = cabinClasses[Math.floor(Math.random() * cabinClasses.length)];
+                
+                // 随机生成日期（未来7天内）
+                const today = new Date();
+                const randomDays = Math.floor(Math.random() * 7) + 1;
+                const departureDate = new Date(today);
+                departureDate.setDate(today.getDate() + randomDays);
+                
+                // 随机生成出发时间
+                const departureHour = Math.floor(Math.random() * 24);
+                const departureMinute = Math.floor(Math.random() * 2) * 30; // 0或30分
+                departureDate.setHours(departureHour, departureMinute, 0, 0);
+                
+                // 随机生成飞行时长（1-5小时）
+                const flightDurationHours = Math.floor(Math.random() * 5) + 1;
+                const flightDurationMinutes = Math.floor(Math.random() * 2) * 30; // 0或30分
+                const totalDurationMinutes = flightDurationHours * 60 + flightDurationMinutes;
+                
+                // 计算到达时间
+                const arrivalDate = new Date(departureDate);
+                arrivalDate.setHours(departureDate.getHours() + flightDurationHours);
+                arrivalDate.setMinutes(departureDate.getMinutes() + flightDurationMinutes);
+                
+                // 随机生成价格（经济舱500-1500，超级经济舱1500-2500，商务舱2500-4000，头等舱4000-6000）
+                let basePrice;
+                switch(cabinClass) {
+                    case 'economy':
+                        basePrice = Math.floor(Math.random() * 1000) + 500;
+                        break;
+                    case 'premium-economy':
+                        basePrice = Math.floor(Math.random() * 1000) + 1500;
+                        break;
+                    case 'business':
+                        basePrice = Math.floor(Math.random() * 1500) + 2500;
+                        break;
+                    case 'first':
+                        basePrice = Math.floor(Math.random() * 2000) + 4000;
+                        break;
+                }
+                
+                // 随机生成经停次数
+                const stops = Math.floor(Math.random() * 3); // 0, 1, 2
+                
+                // 随机生成准点率
+                const onTimeRate = Math.floor(Math.random() * 30) + 70; // 70%-99%
+                
+                // 随机生成可用座位数
+                const availableSeats = Math.floor(Math.random() * 50) + 10; // 10-60
+                
+                // 随机生成航班号
+                const flightNumber = airline.code + Math.floor(Math.random() * 9000) + 1000;
+                
+                // 随机生成机型
+                const aircraftTypes = ['波音737', '波音787', '空客A320', '空客A330', '空客A350'];
+                const aircraftType = aircraftTypes[Math.floor(Math.random() * aircraftTypes.length)];
+                
+                flights.push({
+                    id: `flight-${i}`,
+                    flightNumber,
+                    airline,
+                    departureAirport,
+                    departureTime: departureDate,
+                    arrivalAirport,
+                    arrivalTime: arrivalDate,
+                    duration: totalDurationMinutes,
+                    price: basePrice,
+                    cabinClass,
+                    cabinClassName: cabinClassNames[cabinClass],
+                    availableSeats,
+                    onTimeRate,
+                    aircraftType,
+                    baggageAllowance: {
+                        checked: cabinClass === 'economy' ? 20 : 30,
+                        carryOn: 10
+                    },
+                    stops,
+                    stopoverInfo: stops > 0 ? generateStopovers(stops, departureAirport, destinationAirport) : []
+                });
+            }
+            
+            return flights;
+        }
+
+        // 生成经停信息
+        function generateStopovers(count, departureAirport, destinationAirport) {
+            const stopovers = [];
+            
+            // 排除出发和到达机场，从其他机场中选择经停机场
+            const possibleStops = airports.filter(airport => 
+                airport.code !== departureAirport.code && 
+                airport.code !== destinationAirport.code
+            );
+            
+            for (let i = 0; i < count; i++) {
+                // 随机选择经停机场
+                const stopAirport = possibleStops[Math.floor(Math.random() * possibleStops.length)];
+                
+                // 随机生成停留时间（30分钟到2小时）
+                const layoverMinutes = Math.floor(Math.random() * 90) + 30;
+                
+                stopovers.push({
+                    airport: stopAirport,
+                    layoverMinutes
+                });
+            }
+            
+            return stopovers;
+        }
+
+        // 格式化时间
+        function formatTime(date) {
+            return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // 格式化日期
+        function formatDate(date) {
+            return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+        }
+
+        // 格式化时长
+        function formatDuration(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            
+            if (hours === 0) {
+                return `${mins}分钟`;
+            } else if (mins === 0) {
+                return `${hours}小时`;
+            } else {
+                return `${hours}小时${mins}分钟`;
+            }
+        }
+
+        // 格式化价格
+        function formatPrice(price) {
+            return new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' }).format(price);
+        }
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置默认日期为明天
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const formattedDate = tomorrow.toISOString().split('T')[0];
+            document.getElementById('departure-date').value = formattedDate;
+            
+            // 行程类型切换
+            const tripTypeBtns = document.querySelectorAll('.trip-type-btn');
+            const returnDateContainer = document.getElementById('return-date-container');
+            
+            tripTypeBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 移除所有按钮的选中状态
+                    tripTypeBtns.forEach(b => {
+                        b.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                        b.classList.add('text-gray-500');
+                    });
+                    
+                    // 添加当前按钮的选中状态
+                    this.classList.remove('text-gray-500');
+                    this.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    
+                    // 处理往返日期显示
+                    const tripType = this.getAttribute('data-type');
+                    if (tripType === 'round-trip') {
+                        returnDateContainer.classList.remove('hidden');
+                        
+                        // 设置默认返回日期为出发日期后3天
+                        const returnDate = new Date(tomorrow);
+                        returnDate.setDate(tomorrow.getDate() + 3);
+                        document.getElementById('return-date').value = returnDate.toISOString().split('T')[0];
+                    } else {
+                        returnDateContainer.classList.add('hidden');
+                    }
+                });
+            });
+            
+            // 乘客选择下拉菜单
+            const passengersInput = document.getElementById('passengers');
+            const passengersDropdown = document.getElementById('passengers-dropdown');
+            const passengersCount = {
+                adults: 1,
+                children: 0,
+                infants: 0
+            };
+            
+            passengersInput.addEventListener('click', function() {
+                passengersDropdown.classList.toggle('hidden');
+            });
+            
+            // 乘客数量增减
+            const passengerDecreaseBtns = document.querySelectorAll('.passenger-decrease');
+            const passengerIncreaseBtns = document.querySelectorAll('.passenger-increase');
+            
+            passengerDecreaseBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const type = this.getAttribute('data-type');
+                    if (passengersCount[type] > 0) {
+                        passengersCount[type]--;
+                        document.getElementById(`${type}-count`).textContent = passengersCount[type];
+                    }
+                });
+            });
+            
+            passengerIncreaseBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const type = this.getAttribute('data-type');
+                    passengersCount[type]++;
+                    document.getElementById(`${type}-count`).textContent = passengersCount[type];
+                });
+            });
+            
+            // 应用乘客选择
+            document.getElementById('apply-passengers').addEventListener('click', function() {
+                let passengersText = '';
+                
+                if (passengersCount.adults > 0) {
+                    passengersText += `${passengersCount.adults}成人`;
+                }
+                
+                if (passengersCount.children > 0) {
+                    passengersText += `${passengersCount.adults > 0 ? ' ' : ''}${passengersCount.children}儿童`;
+                }
+                
+                if (passengersCount.infants > 0) {
+                    passengersText += `${(passengersCount.adults > 0 || passengersCount.children > 0) ? ' ' : ''}${passengersCount.infants}婴儿`;
+                }
+                
+                passengersInput.value = passengersText || '1成人';
+                passengersDropdown.classList.add('hidden');
+            });
+            
+            // 城市搜索功能
+            const departureCityInput = document.getElementById('departure-city');
+            const destinationCityInput = document.getElementById('destination-city');
+            const departureCitiesDropdown = document.getElementById('departure-cities');
+            const destinationCitiesDropdown = document.getElementById('destination-cities');
+            
+            function setupCitySearch(input, dropdown) {
+                input.addEventListener('input', function() {
+                    const query = this.value.toLowerCase().trim();
+                    
+                    if (query.length < 1) {
+                        dropdown.classList.add('hidden');
+                        return;
+                    }
+                    
+                    const matchedAirports = airports.filter(airport => 
+                        airport.city.toLowerCase().includes(query) || 
+                        airport.name.toLowerCase().includes(query) || 
+                        airport.code.toLowerCase().includes(query)
+                    );
+                    
+                    if (matchedAirports.length > 0) {
+                        dropdown.innerHTML = '';
+                        matchedAirports.forEach(airport => {
+                            const item = document.createElement('div');
+                            item.className = 'px-4 py-2 hover:bg-gray-100 cursor-pointer';
+                            item.innerHTML = `
+                                <div class="font-medium">${airport.city} (${airport.code})</div>
+                                <div class="text-sm text-gray-500">${airport.name}</div>
+                            `;
+                            
+                            item.addEventListener('click', function() {
+                                input.value = `${airport.city} (${airport.code})`;
+                                dropdown.classList.add('hidden');
+                            });
+                            
+                            dropdown.appendChild(item);
+                        });
+                        
+                        dropdown.classList.remove('hidden');
+                    } else {
+                        dropdown.innerHTML = '<div class="px-4 py-2 text-gray-500">没有找到匹配的机场</div>';
+                        dropdown.classList.remove('hidden');
+                    }
+                });
+                
+                // 点击外部关闭下拉菜单
+                document.addEventListener('click', function(event) {
+                    if (!input.contains(event.target) && !dropdown.contains(event.target)) {
+                        dropdown.classList.add('hidden');
+                    }
+                });
+            }
+            
+            setupCitySearch(departureCityInput, departureCitiesDropdown);
+            setupCitySearch(destinationCityInput, destinationCitiesDropdown);
+            
+            // 价格范围滑块
+            const priceRange = document.getElementById('price-range');
+            const priceMax = document.getElementById('price-max');
+            
+            priceRange.addEventListener('input', function() {
+                priceMax.textContent = this.value;
+            });
+            
+            // 生成航班数据
+            const flights = generateRandomFlights(30);
+            
+            // 搜索航班
+            const searchFlightsBtn = document.getElementById('search-flights');
+            const flightResultsSection = document.getElementById('flight-results');
+            const searchFormContainer = document.getElementById('search-form-container');
+            const searchSummary = document.getElementById('search-summary');
+            const summaryDeparture = document.getElementById('summary-departure');
+            const summaryDestination = document.getElementById('summary-destination');
+            const summaryDate = document.getElementById('summary-date');
+            const flightsContainer = document.getElementById('flights-container');
+            const flightCount = document.getElementById('flight-count');
+            
+            // 初始化航空公司筛选选项
+            function initAirlineFilters() {
+                const airlineFiltersContainer = document.getElementById('airline-filters');
+                airlineFiltersContainer.innerHTML = '';
+                
+                airlines.forEach(airline => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center';
+                    label.innerHTML = `
+                        <input type="checkbox" class="airline-filter h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" value="${airline.code}" checked>
+                        <span class="ml-2 text-sm text-gray-700">${airline.name}</span>
+                    `;
+                    airlineFiltersContainer.appendChild(label);
+                });
+            }
+            
+            // 渲染航班列表
+            function renderFlights(flightsToRender, append = false) {
+                if (!append) {
+                    flightsContainer.innerHTML = '';
+                }
+                
+                flightCount.textContent = flightsToRender.length;
+                
+                if (flightsToRender.length === 0) {
+                    flightsContainer.innerHTML = `
+                        <div class="bg-white rounded-xl p-8 text-center">
+                            <i class="fa fa-search text-gray-400 text-4xl mb-4"></i>
+                            <h3 class="text-xl font-semibold mb-2">没有找到匹配的航班</h3>
+                            <p class="text-gray-600">请尝试调整您的搜索条件</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                flightsToRender.forEach(flight => {
+                    const flightCard = document.createElement('div');
+                    flightCard.className = 'flight-card bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-card transition-all-300';
+                    flightCard.setAttribute('data-id', flight.id);
+                    
+                    // 格式化时间
+                    const departureTime = formatTime(flight.departureTime);
+                    const arrivalTime = formatTime(flight.arrivalTime);
+                    const duration = formatDuration(flight.duration);
+                    const price = formatPrice(flight.price);
+                    
+                    // 处理经停信息
+                    let stopoverText = '';
+                    if (flight.stops === 0) {
+                        stopoverText = '<span class="text-primary font-medium">直飞</span>';
+                    } else if (flight.stops === 1) {
+                        stopoverText = `<span class="text-gray-600">经停 ${flight.stopoverInfo[0].airport.city}</span>`;
+                    } else {
+                        stopoverText = `<span class="text-gray-600">${flight.stops}次经停</span>`;
+                    }
+                    
+                    flightCard.innerHTML = `
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-4">
+                                <div class="flex items-center">
+                                    <img src="${flight.airline.logo}" alt="${flight.airline.name}" class="w-10 h-10 object-contain mr-3">
+                                    <div>
+                                        <div class="font-semibold">${flight.airline.name}</div>
+                                        <div class="text-sm text-gray-500">${flight.flightNumber} | ${flight.aircraftType}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-accent font-bold text-xl">${price}</div>
+                                    <div class="text-sm text-gray-500">${flight.cabinClassName}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="text-center">
+                                    <div class="text-lg font-semibold">${flight.departureAirport.city}</div>
+                                    <div class="text-sm text-gray-500">${flight.departureAirport.code}</div>
+                                    <div class="font-medium mt-1">${departureTime}</div>
+                                </div>
+                                
+                                <div class="flex-1 mx-4">
+                                    <div class="h-0.5 bg-gray-200 relative">
+                                        <div class="absolute top-1/2 left-0 right-0 flex justify-between transform -translate-y-1/2 px-4">
+                                            <div class="text-xs text-gray-500">${duration}</div>
+                                            <div class="text-xs">${stopoverText}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="text-center">
+                                    <div class="text-lg font-semibold">${flight.arrivalAirport.city}</div>
+                                    <div class="text-sm text-gray-500">${flight.arrivalAirport.code}</div>
+                                    <div class="font-medium mt-1">${arrivalTime}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex flex-wrap items-center justify-between text-sm text-gray-500">
+                                <div class="flex items-center mb-2 sm:mb-0">
+                                    <i class="fa fa-clock-o mr-1"></i>
+                                    <span>准点率 ${flight.onTimeRate}%</span>
+                                </div>
+                                <div class="flex items-center mb-2 sm:mb-0">
+                                    <i class="fa fa-suitcase mr-1"></i>
+                                    <span>托运 ${flight.baggageAllowance.checked}kg | 随身 ${flight.baggageAllowance.carryOn}kg</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-user mr-1"></i>
+                                    <span>剩余 ${flight.availableSeats} 个座位</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 px-6 py-3 flex justify-between items-center">
+                            <button class="view-details px-4 py-2 border border-primary text-primary rounded-md hover:bg-primary hover:text-white transition-all-300" data-id="${flight.id}">查看详情</button>
+                            <button class="book-now px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition-all-300" data-id="${flight.id}">立即预订</button>
+                        </div>
+                    `;
+                    
+                    flightsContainer.appendChild(flightCard);
+                    
+                    // 添加查看详情事件
+                    flightCard.querySelector('.view-details').addEventListener('click', function() {
+                        const flightId = this.getAttribute('data-id');
+                        showFlightDetail(flightId);
+                    });
+                    
+                    // 添加立即预订事件
+                    flightCard.querySelector('.book-now').addEventListener('click', function() {
+                        const flightId = this.getAttribute('data-id');
+                        alert(`您已选择预订航班 ${flightId}，即将跳转到预订页面...`);
+                    });
+                });
+            }
+            
+            // 显示航班详情
+            function showFlightDetail(flightId) {
+                const flight = flights.find(f => f.id === flightId);
+                if (!flight) return;
+                
+                const modal = document.getElementById('flight-detail-modal');
+                const content = document.getElementById('flight-detail-content');
+                
+                // 格式化时间
+                const departureTime = formatTime(flight.departureTime);
+                const arrivalTime = formatTime(flight.arrivalTime);
+                const departureDate = formatDate(flight.departureTime);
+                const arrivalDate = formatDate(flight.arrivalTime);
+                const duration = formatDuration(flight.duration);
+                const price = formatPrice(flight.price);
+                
+                // 处理经停信息
+                let stopoverHtml = '';
+                if (flight.stops > 0) {
+                    stopoverHtml = `
+                        <div class="mt-6">
+                            <h4 class="text-lg font-semibold mb-3">经停信息</h4>
+                            <div class="space-y-4">
+                    `;
+                    
+                    flight.stopoverInfo.forEach((stop, index) => {
+                        stopoverHtml += `
+                            <div class="flex items-center">
+                                <div class="text-center">
+                                    <div class="text-lg font-semibold">${stop.airport.city}</div>
+                                    <div class="text-sm text-gray-500">${stop.airport.code} | ${stop.airport.name}</div>
+                                    <div class="text-sm mt-1">停留 ${formatDuration(stop.layoverMinutes)}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    stopoverHtml += `
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // 座位图（模拟）
+                const seatMapHtml = `
+                    <div class="mt-6">
+                        <h4 class="text-lg font-semibold mb-3">座位选择</h4>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <div class="grid grid-cols-6 gap-2">
+                                ${Array.from({ length: 24 }).map((_, i) => {
+                                    const seatNumber = Math.floor(i / 6) + 1;
+                                    const seatLetter = String.fromCharCode(65 + (i % 6));
+                                    const isAvailable = Math.random() > 0.3; // 70% 可用率
+                                    
+                                    return `
+                                        <div class="seat ${isAvailable ? 'bg-green-100 hover:bg-green-200 cursor-pointer' : 'bg-gray-200 text-gray-400'} h-10 rounded flex items-center justify-center font-medium" 
+                                             data-seat="${seatNumber}${seatLetter}" 
+                                             ${isAvailable ? '' : 'disabled'}>
+                                            ${seatNumber}${seatLetter}
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <div class="mt-4 flex items-center justify-center space-x-6">
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 bg-green-100 rounded mr-2"></div>
+                                    <span class="text-sm">可选</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 bg-gray-200 rounded mr-2"></div>
+                                    <span class="text-sm">已售</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="w-4 h-4 bg-blue-100 rounded mr-2"></div>
+                                    <span class="text-sm">已选</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // 行李政策
+                const baggageHtml = `
+                    <div class="mt-6">
+                        <h4 class="text-lg font-semibold mb-3">行李政策</h4>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <h5 class="font-medium mb-2">托运行李</h5>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-suitcase text-primary mr-3"></i>
+                                        <div>
+                                            <div class="font-medium">${flight.baggageAllowance.checked}kg</div>
+                                            <div class="text-sm text-gray-500">经济舱旅客可免费托运一件不超过${flight.baggageAllowance.checked}kg的行李</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h5 class="font-medium mb-2">随身行李</h5>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-briefcase text-primary mr-3"></i>
+                                        <div>
+                                            <div class="font-medium">${flight.baggageAllowance.carryOn}kg</div>
+                                            <div class="text-sm text-gray-500">经济舱旅客可携带一件不超过${flight.baggageAllowance.carryOn}kg的随身行李</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // 航班动态
+                const flightStatusHtml = `
+                    <div class="mt-6">
+                        <h4 class="text-lg font-semibold mb-3">航班动态</h4>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <h5 class="font-medium mb-2">准点率</h5>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-clock-o text-primary mr-3"></i>
+                                        <div>
+                                            <div class="font-medium">${flight.onTimeRate}%</div>
+                                            <div class="text-sm text-gray-500">过去30天内</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h5 class="font-medium mb-2">历史延误</h5>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-line-chart text-primary mr-3"></i>
+                                        <div>
+                                            <div class="font-medium">平均延误 15分钟</div>
+                                            <div class="text-sm text-gray-500">过去30天内</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                content.innerHTML = `
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="flex items-center">
+                            <img src="${flight.airline.logo}" alt="${flight.airline.name}" class="w-12 h-12 object-contain mr-4">
+                            <div>
+                                <div class="text-xl font-semibold">${flight.airline.name} ${flight.flightNumber}</div>
+                                <div class="text-sm text-gray-500">${flight.aircraftType} | ${flight.cabinClassName}</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-accent font-bold text-2xl">${price}</div>
+                            <div class="text-sm text-gray-500">包含税费</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-6 rounded-lg mb-6">
+                        <div class="flex items-center justify-between">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold">${flight.departureAirport.city}</div>
+                                <div class="text-gray-500">${flight.departureAirport.name} (${flight.departureAirport.code})</div>
+                                <div class="text-lg font-medium mt-2">${departureTime}</div>
+                                <div class="text-sm text-gray-500">${departureDate}</div>
+                            </div>
+                            
+                            <div class="flex-1 mx-6">
+                                <div class="h-0.5 bg-gray-300 relative">
+                                    <div class="absolute top-1/2 left-0 right-0 flex flex-col items-center transform -translate-y-1/2">
+                                        <div class="text-lg font-medium text-primary mb-1">${duration}</div>
+                                        ${flight.stops === 0 ? 
+                                            '<div class="text-sm text-gray-500">直飞</div>' : 
+                                            `<div class="text-sm text-gray-500">${flight.stops}次经停</div>`
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center">
+                                <div class="text-2xl font-bold">${flight.arrivalAirport.city}</div>
+                                <div class="text-gray-500">${flight.arrivalAirport.name} (${flight.arrivalAirport.code})</div>
+                                <div class="text-lg font-medium mt-2">${arrivalTime}</div>
+                                <div class="text-sm text-gray-500">${arrivalDate}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${stopoverHtml}
+                    ${seatMapHtml}
+                    ${baggageHtml}
+                    ${flightStatusHtml}
+                `;
+                
+                // 添加座位选择功能
+                const seats = content.querySelectorAll('.seat:not([disabled])');
+                seats.forEach(seat => {
+                    seat.addEventListener('click', function() {
+                        seats.forEach(s => s.classList.remove('bg-blue-100'));
+                        this.classList.add('bg-blue-100');
+                    });
+                });
+                
+                modal.classList.remove('hidden');
+            }
+            
+            // 关闭航班详情模态框
+            document.getElementById('close-modal').addEventListener('click', function() {
+                document.getElementById('flight-detail-modal').classList.add('hidden');
+            });
+            
+            document.getElementById('close-detail').addEventListener('click', function() {
+                document.getElementById('flight-detail-modal').classList.add('hidden');
+            });
+            
+            // 点击模态框外部关闭
+            document.getElementById('flight-detail-modal').addEventListener('click', function(event) {
+                if (event.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+            
+            // 预订航班
+            document.getElementById('book-flight').addEventListener('click', function() {
+                const selectedSeat = document.querySelector('.seat.bg-blue-100');
+                if (selectedSeat) {
+                    alert(`您已选择座位 ${selectedSeat.getAttribute('data-seat')}，即将跳转到支付页面...`);
+                    document.getElementById('flight-detail-modal').classList.add('hidden');
+                } else {
+                    alert('请先选择座位');
+                }
+            });
+            
+            // 搜索航班按钮点击事件
+            searchFlightsBtn.addEventListener('click', function() {
+                // 获取搜索条件
+                const departureCity = departureCityInput.value;
+                const destinationCity = destinationCityInput.value;
+                const departureDate = document.getElementById('departure-date').value;
+                const tripType = document.querySelector('.trip-type-btn.text-primary').getAttribute('data-type');
+                
+                // 简单验证
+                if (!departureCity || !destinationCity || !departureDate) {
+                    alert('请填写完整的搜索信息');
+                    return;
+                }
+                
+                // 更新搜索摘要
+                summaryDeparture.textContent = departureCity;
+                summaryDestination.textContent = destinationCity;
+                
+                const dateObj = new Date(departureDate);
+                summaryDate.textContent = formatDate(dateObj);
+                
+                // 初始化航空公司筛选选项
+                initAirlineFilters();
+                
+                // 显示搜索结果区域
+                flightResultsSection.classList.remove('hidden');
+                searchFormContainer.classList.add('hidden');
+                
+                // 滚动到搜索结果区域
+                flightResultsSection.scrollIntoView({ behavior: 'smooth' });
+                
+                // 渲染航班列表
+                renderFlights(flights);
+            });
+            
+            // 修改搜索按钮点击事件
+            document.getElementById('modify-search').addEventListener('click', function() {
+                flightResultsSection.classList.add('hidden');
+                searchFormContainer.classList.remove('hidden');
+                
+                // 滚动到搜索表单区域
+                searchFormContainer.scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            // 排序按钮点击事件
+            const sortBtns = document.querySelectorAll('.sort-btn');
+            sortBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 移除所有按钮的选中状态
+                    sortBtns.forEach(b => {
+                        b.classList.remove('bg-primary', 'text-white');
+                        b.classList.add('text-gray-700', 'hover:bg-gray-200');
+                    });
+                    
+                    // 添加当前按钮的选中状态
+                    this.classList.remove('text-gray-700', 'hover:bg-gray-200');
+                    this.classList.add('bg-primary', 'text-white');
+                    
+                    // 获取排序方式
+                    const sortBy = this.getAttribute('data-sort');
+                    
+                    // 排序航班数据
+                    const sortedFlights = [...flights].sort((a, b) => {
+                        if (sortBy === 'price') {
+                            return a.price - b.price;
+                        } else if (sortBy === 'duration') {
+                            return a.duration - b.duration;
+                        } else if (sortBy === 'onTimeRate') {
+                            return b.onTimeRate - a.onTimeRate;
+                        }
+                        return 0;
+                    });
+                    
+                    // 重新渲染航班列表
+                    renderFlights(sortedFlights);
+                });
+            });
+            
+            // 视图切换按钮点击事件
+            const viewBtns = document.querySelectorAll('.view-btn');
+            viewBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 移除所有按钮的选中状态
+                    viewBtns.forEach(b => {
+                        b.classList.remove('bg-primary', 'text-white');
+                        b.classList.add('text-gray-600', 'hover:bg-gray-200');
+                    });
+                    
+                    // 添加当前按钮的选中状态
+                    this.classList.remove('text-gray-600', 'hover:bg-gray-200');
+                    this.classList.add('bg-primary', 'text-white');
+                    
+                    // 获取视图方式
+                    const viewBy = this.getAttribute('data-view');
+                    
+                    // 切换视图
+                    if (viewBy === 'list') {
+                        flightsContainer.classList.remove('grid', 'grid-cols-1', 'md:grid-cols-2', 'gap-4');
+                        flightsContainer.classList.add('space-y-4');
+                    } else if (viewBy === 'grid') {
+                        flightsContainer.classList.remove('space-y-4');
+                        flightsContainer.classList.add('grid', 'grid-cols-1', 'md:grid-cols-2', 'gap-4');
+                    }
+                });
+            });
+            
+            // 应用筛选按钮点击事件
+            document.getElementById('apply-filters').addEventListener('click', function() {
+                // 获取筛选条件
+                const priceMax = parseInt(document.getElementById('price-range').value);
+                
+                const selectedAirlines = Array.from(document.querySelectorAll('.airline-filter:checked')).map(cb => cb.value);
+                
+                const selectedTimeRanges = Array.from(document.querySelectorAll('.time-filter:checked')).map(cb => cb.value);
+                
+                const selectedStops = Array.from(document.querySelectorAll('.stop-filter:checked')).map(cb => parseInt(cb.value));
+                
+                const selectedCabinClasses = Array.from(document.querySelectorAll('.cabin-filter:checked')).map(cb => cb.value);
+                
+                // 筛选航班数据
+                const filteredFlights = flights.filter(flight => {
+                    // 价格筛选
+                    if (flight.price > priceMax) {
+                        return false;
+                    }
+                    
+                    // 航空公司筛选
+                    if (!selectedAirlines.includes(flight.airline.code)) {
+                        return false;
+                    }
+                    
+                    // 时间范围筛选
+                    if (selectedTimeRanges.length > 0) {
+                        const departureHour = flight.departureTime.getHours();
+                        let timeRange;
+                        
+                        if (departureHour >= 6 && departureHour < 12) {
+                            timeRange = 'morning';
+                        } else if (departureHour >= 12 && departureHour < 18) {
+                            timeRange = 'afternoon';
+                        } else if (departureHour >= 18 && departureHour < 24) {
+                            timeRange = 'evening';
+                        } else {
+                            timeRange = 'night';
+                        }
+                        
+                        if (!selectedTimeRanges.includes(timeRange)) {
+                            return false;
+                        }
+                    }
+                    
+                    // 经停次数筛选
+                    if (!selectedStops.includes(flight.stops)) {
+                        return false;
+                    }
+                    
+                    // 舱位等级筛选
+                    if (!selectedCabinClasses.includes(flight.cabinClass)) {
+                        return false;
+                    }
+                    
+                    return true;
+                });
+                
+                // 重新渲染航班列表
+                renderFlights(filteredFlights);
+            });
+            
+            // 重置筛选按钮点击事件
+            document.getElementById('reset-filters').addEventListener('click', function() {
+                // 重置价格范围
+                document.getElementById('price-range').value = 3000;
+                document.getElementById('price-max').textContent = 3000;
+                
+                // 重置航空公司筛选
+                document.querySelectorAll('.airline-filter').forEach(cb => {
+                    cb.checked = true;
+                });
+                
+                // 重置时间范围筛选
+                document.querySelectorAll('.time-filter').forEach(cb => {
+                    cb.checked = true;
+                });
+                
+                // 重置经停次数筛选
+                document.querySelectorAll('.stop-filter').forEach(cb => {
+                    cb.checked = true;
+                });
+                
+                // 重置舱位等级筛选
+                document.querySelectorAll('.cabin-filter').forEach(cb => {
+                    cb.checked = true;
+                });
+                
+                // 重新渲染航班列表
+                renderFlights(flights);
+            });
+            
+            // 加载更多按钮点击事件
+            document.getElementById('load-more').addEventListener('click', function() {
+                // 生成更多航班数据
+                const moreFlights = generateRandomFlights(10);
+                flights.push(...moreFlights);
+                
+                // 渲染更多航班
+                renderFlights(moreFlights, true);
+            });
+        });
+    </script>
+</body>
+</html>
